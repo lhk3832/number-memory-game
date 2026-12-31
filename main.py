@@ -143,7 +143,7 @@ def play(mode, cfg):
         if c["done"]:
             txt = f"\x1b[48;5;{OWNER_BG[c['own']]}m\x1b[97m {c['n']:>2} {RESET}"
         elif c["up"]:
-            txt = f"\x1b[48;5;{PALETTE[c['n'] - 1]}m\x1b[30;1m {c['n']:>2} {RESET}"
+            txt = f"\x1b[48;5;{PALETTE[(c['n'] * 7) % 24]}m\x1b[30;1m {c['n']:>2} {RESET}"
         else:
             txt = "\x1b[90m ▒▒ " + RESET
         return txt
@@ -197,7 +197,7 @@ def play(mode, cfg):
                 cards[k]["own"] = t
                 mem.pop(k, None)
             score[st["turn"]] += 1
-            st["status"] = "짝 성공!" + ("" if mode == "solo" else f" {nm[st['turn']]}가 한 번 더")
+            st["status"] = "짝 성공!" + ("" if mode == "solo" else f" {nm[st['turn']]} · 한 번 더!")
             draw()
             return True
         st["status"] = "틀렸어요"
