@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숫자 메모리 게임</title>
+<meta name="claude:search" content="48장의 카드에서 1부터 24까지 같은 숫자 짝을 찾는 메모리(카드 뒤집기) 게임입니다. 혼자서 최소 시도 횟수에 도전하거나, AI 또는 한 기기에서 번갈아 가며 둘이서 대결할 수 있습니다. 어두운 배경에 컬러풀한 숫자 카드가 뒤집히는 디자인입니다. 짝 맞추기, 신경쇠약, 콩센트레이션이라고도 불립니다.">
+<style>
+:root{
+  --bg:#12141f; --panel:#1c2033; --panel2:#262b45; --text:#eef0ff; --muted:#9aa0c4;
+  --accent:#ffb84d; --p1:#4dabff; --p2:#ff6b8b; --good:#5fd38d;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+body{display:flex;justify-content:center}
+.screen{display:none;width:100%;max-width:980px;min-height:100dvh;padding:16px;flex-direction:column;align-items:center}
+.screen.active{display:flex}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.btn{background:var(--panel2);padding:14px 22px;border-radius:14px;font-weight:700;font-size:1.05rem;
+  transition:transform .12s,background .12s;border:2px solid transparent}
+.btn:hover{background:#30365a;transform:translateY(-2px)}
+.btn:active{transform:translateY(0)}
+.btn.primary{background:var(--accent);color:#2a1d00}
+.btn.primary:hover{background:#ffc874}
+.btn.small{padding:8px 14px;font-size:.9rem;border-radius:10px}
+
+/* title */
+#title{justify-content:center;gap:14px}
+.logo{display:grid;grid-template-columns:repeat(4,52px);gap:8px;margin-bottom:10px}
+.logo i{font-style:normal;height:64px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:1.5rem;
+  background:hsl(var(--h) 70% 55%);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35);animation:bob 2.4s ease-in-out infinite}
+.logo i:nth-child(even){animation-delay:-1.2s}
+@keyframes bob{50%{transform:translateY(-6px)}}
+h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 18px}
+.menu{display:flex;flex-direction:column;gap:12px;width:min(320px,100%)}
+.menu .btn{width:100%;padding:16px}
+.menu .desc{display:block;font-weight:400;font-size:.8rem;color:inherit;opacity:.7;margin-top:2px}
+
+.names{display:flex;gap:10px;margin-top:18px;width:min(320px,100%)}
+.names label{flex:1;font-size:.78rem;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.names input{font:inherit;font-size:1rem;color:var(--text);background:var(--panel);border:2px solid var(--panel2);
+  border-radius:10px;padding:9px 10px;width:100%;min-width:0}
+.names label:first-child input{border-color:color-mix(in srgb,var(--p1) 50%,transparent)}
+.names label:last-child input{border-color:color-mix(in srgb,var(--p2) 50%,transparent)}
+.names input:focus{outline:none;border-color:var(--accent)}
+/* game */
+#game{gap:10px}
+.top{width:100%;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.hud{display:flex;gap:8px;flex:1;justify-content:center;flex-wrap:wrap}
+.chip{background:var(--panel);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px;border:2px solid transparent;transition:.2s}
+.chip small{display:block;color:var(--muted);font-size:.72rem}
+.chip b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.chip.p1{--c:var(--p1)} .chip.p2{--c:var(--p2)}
+.chip.turn{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+.chip.p1 b,.chip.p2 b{color:var(--c)}
+.status{min-height:1.6em;font-weight:700;color:var(--accent);text-align:center}
+.board{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(4px,1.1vmin,10px);
+  width:min(100%,calc((100dvh - 190px)*1.3));perspective:900px}
+@media (max-aspect-ratio:1/1){
+  .board{grid-template-columns:repeat(6,1fr);width:min(100%,calc((100dvh - 210px)*.74))}
+}
+.card{position:relative;aspect-ratio:1/1;background:none;padding:0;transform-style:preserve-3d;
+  transition:transform .4s cubic-bezier(.3,.7,.3,1)}
+.card.flipped,.card.matched{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.back{background:
+  repeating-linear-gradient(45deg,#2c3360 0 6px,#232950 6px 12px);border:2px solid #3d4580}
+.card:not(.flipped):not(.matched):hover .back{border-color:var(--accent)}
+.front{transform:rotateY(180deg);background:hsl(var(--h) 65% 52%);color:#fff;font-weight:800;
+  font-size:clamp(1rem,4.6vmin,2.4rem);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.card.matched .front{filter:saturate(.55) brightness(.75);outline:3px solid var(--mc,var(--good));outline-offset:-3px}
+.card.hint .front{box-shadow:0 0 0 3px #fff}
+.card.pop{animation:pop .45s}
+@keyframes pop{50%{scale:1.12}}
+
+/* panels */
+.panel{background:var(--panel);border-radius:18px;padding:22px;width:min(440px,100%);display:flex;flex-direction:column;gap:18px}
+.panel h2{margin:0}
+.row{display:flex;flex-direction:column;gap:8px}
+.row>label{font-weight:700}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;background:var(--panel2);padding:10px 6px;border-radius:10px;font-weight:600;border:2px solid transparent}
+.seg button.on{border-color:var(--accent);color:var(--accent)}
+.hint-t{color:var(--muted);font-size:.82rem;margin:0}
+#back-bar{width:min(440px,100%);margin-bottom:12px}
+
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(5,6,12,.72);display:none;place-items:center;z-index:9;padding:16px}
+#modal.show{display:grid}
+.box{background:var(--panel);border-radius:20px;padding:28px;width:min(380px,100%);text-align:center;animation:pop .4s}
+.box h2{margin:0 0 6px;font-size:1.6rem}
+.box p{color:var(--muted);margin:6px 0}
+.box .big{font-size:2.4rem;font-weight:800;color:var(--accent);margin:10px 0}
+.box .btns{display:flex;gap:10px;margin-top:18px}
+.box .btns .btn{flex:1;padding:12px}
+</style>
+</head>
+<body>
+
+<!-- 타이틀 -->
+<section id="title" class="screen active">
+  <div class="logo" id="logo"></div>
+  <h1>숫자 메모리 게임</h1>
+  <p class="sub">48장의 카드, 1부터 24까지의 짝을 찾아라</p>
+  <div class="menu">
+    <button class="btn primary" data-go="solo">혼자서 플레이<span class="desc">최소 시도 횟수에 도전</span></button>
+    <button class="btn primary" data-go="duo">둘이서 플레이<span class="desc">AI 대전 · 한 기기 번갈아</span></button>
+    <button class="btn" data-go="settings">설정</button>
+  </div>
+  <div class="names">
+    <label>플레이어 1 <input id="name1" maxlength="8" placeholder="플레이어 1" autocomplete="off"></label>
+    <label>플레이어 2 <input id="name2" maxlength="8" placeholder="플레이어 2" autocomplete="off"></label>
+  </div>
+</section>
+
+<!-- 둘이서: 모드 선택 -->
+<section id="duo" class="screen">
+  <div style="flex:1"></div>
+  <div class="panel">
+    <h2>둘이서 플레이</h2>
+    <button class="btn primary" id="vs-ai">AI와 대결<span class="desc" style="display:block;font-weight:400;font-size:.8rem;opacity:.7" id="ai-desc"></span></button>
+    <button class="btn primary" id="vs-local">둘이서 번갈아 (한 기기)<span class="desc" style="display:block;font-weight:400;font-size:.8rem;opacity:.7">한 화면에서 교대로 카드를 뒤집어요</span></button>
+    <button class="btn" data-go="title">뒤로</button>
+  </div>
+  <div style="flex:1"></div>
+</section>
+
+<!-- 설정 -->
+<section id="settings" class="screen">
+  <div style="flex:1"></div>
+  <div class="panel">
+    <h2>설정</h2>
+    <div class="row"><label>AI 난이도</label>
+      <div class="seg" id="s-diff">
+        <button data-v="easy">쉬움</button><button data-v="normal">보통</button><button data-v="hard">어려움</button>
+      </div>
+      <p class="hint-t">난이도가 높을수록 AI가 본 카드를 더 잘 기억해요.</p></div>
+    <div class="row"><label>틀렸을 때 카드 보여주는 시간</label>
+      <div class="seg" id="s-delay">
+        <button data-v="1500">느리게</button><button data-v="1000">보통</button><button data-v="600">빠르게</button>
+      </div></div>
+    <div class="row"><label>효과음</label>
+      <div class="seg" id="s-sound"><button data-v="1">켜기</button><button data-v="0">끄기</button></div></div>
+    <div class="row"><label>혼자서 플레이 기록</label>
+      <div style="display:flex;align-items:center;gap:10px"><span id="best-txt" style="flex:1"></span>
+      <button class="btn small" id="reset-best">초기화</button></div></div>
+    <button class="btn" data-go="title">뒤로</button>
+  </div>
+  <div style="flex:1"></div>
+</section>
+
+<!-- 게임 -->
+<section id="game" class="screen">
+  <div class="top">
+    <button class="btn small" id="quit">나가기</button>
+    <div class="hud" id="hud"></div>
+    <button class="btn small" id="restart">다시</button>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="board" id="board"></div>
+</section>
+
+<div id="modal"><div class="box" id="box"></div></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  // ---------- 설정 저장 ----------
+  const defaults = { diff: 'normal', delay: 1000, sound: 1, best: null };
+  let cfg = { ...defaults };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem('memory48') || '{}')); } catch (e) {}
+  const save = () => { try { localStorage.setItem('memory48', JSON.stringify(cfg)); } catch (e) {} };
+  const DIFF = {
+    easy:   { name: '쉬움',   p: 0.30 },
+    normal: { name: '보통',   p: 0.65 },
+    hard:   { name: '어려움', p: 0.95 },
+  };
+
+  // ---------- 효과음 ----------
+  let actx;
+  function beep(freq, dur = .1, type = 'sine', vol = .08) {
+    if (!cfg.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = vol;
+      g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    } catch (e) {}
+  }
+  const sfx = {
+    flip: () => beep(520, .06, 'triangle'),
+    match: () => { beep(660, .12); setTimeout(() => beep(880, .18), 110); },
+    miss: () => beep(180, .2, 'sawtooth', .05),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .25), i * 140)),
+  };
+
+  // ---------- 화면 전환 ----------
+  function show(id) {
+    $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+    if (id === 'title' || id === 'duo' || id === 'settings') stopGame();
+    if (id === 'settings') renderSettings();
+    if (id === 'duo') $('#ai-desc').textContent = `난이도: ${DIFF[cfg.diff].name} (설정에서 변경)`;
+  }
+  $$('[data-go]').forEach(b => b.onclick = () => {
+    const t = b.dataset.go;
+    if (t === 'solo') startGame('solo'); else show(t);
+  });
+
+  // ---------- 타이틀 로고 ----------
+  $('#logo').innerHTML = [1, 7, 24, 12].map((n, i) => `<i style="--h:${hue(n)}">${n}</i>`).join('');
+  function hue(n) { return Math.round((n - 1) * 15 + 200) % 360; }
+
+  // ---------- 설정 화면 ----------
+  function renderSettings() {
+    const mark = (sel, val) => $$(sel + ' button').forEach(b => b.classList.toggle('on', String(b.dataset.v) === String(val)));
+    mark('#s-diff', cfg.diff); mark('#s-delay', cfg.delay); mark('#s-sound', cfg.sound);
+    $('#best-txt').textContent = cfg.best ? `최소 시도 ${cfg.best.moves}회 (${fmt(cfg.best.time)})` : '기록 없음';
+  }
+  [['#s-diff', 'diff', v => v], ['#s-delay', 'delay', Number], ['#s-sound', 'sound', Number]].forEach(([sel, key, conv]) =>
+    $$(sel + ' button').forEach(b => b.onclick = () => { cfg[key] = conv(b.dataset.v); save(); renderSettings(); sfx.flip(); }));
+  $('#reset-best').onclick = () => { cfg.best = null; save(); renderSettings(); };
+
+  // ---------- 게임 상태 ----------
+  let G = null; // 현재 게임
+  let token = 0; // 비동기 취소용
+
+  function stopGame() { token++; clearInterval(G && G.timer); G = null; hideModal(); }
+
+  $('#vs-ai').onclick = () => startGame('ai');
+  $('#vs-local').onclick = () => startGame('local');
+  $('#quit').onclick = () => show(G && G.mode === 'solo' ? 'title' : (G && G.mode ? 'duo' : 'title'));
+  $('#restart').onclick = () => G && startGame(G.mode);
+
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  function startGame(mode) {
+    stopGame();
+    const nums = shuffle(Array.from({ length: 48 }, (_, i) => (i >> 1) + 1));
+    G = {
+      mode, cards: nums.map(n => ({ n, up: false, done: false })),
+      turn: 0, score: [0, 0], moves: 0, first: null, lock: false, mem: {},
+      start: 0, elapsed: 0, timer: null, over: false,
+    };
+    const my = token;
+    buildBoard(); renderHud(); show('game');
+    setStatus(mode === 'solo' ? '카드를 눌러 시작하세요' : turnText());
+    if (mode === 'ai' && G.turn === 1) aiTurn(my);
+  }
+
+  const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  ['name1', 'name2'].forEach((id, k) => {
+    const inp = $('#' + id);
+    inp.value = (cfg.names && cfg.names[k]) || '';
+    inp.oninput = () => { cfg.names = [$('#name1').value, $('#name2').value]; save(); };
+  });
+  function names() {
+    const n1 = $('#name1').value.trim() || (G.mode === 'ai' ? '나' : '플레이어 1');
+    const n2 = G.mode === 'ai' ? 'AI' : ($('#name2').value.trim() || '플레이어 2');
+    return [esc(n1), esc(n2)];
+  }
+  const turnText = () => `${names()[G.turn]}의 차례`;
+  const setStatus = t => $('#status').innerHTML = t;
+  const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+  function buildBoard() {
+    const b = $('#board'); b.innerHTML = '';
+    G.cards.forEach((c, i) => {
+      const el = document.createElement('button');
+      el.className = 'card'; el.setAttribute('aria-label', `카드 ${i + 1}`);
+      el.innerHTML = `<span class="face back"></span><span class="face front" style="--h:${hue(c.n)}">${c.n}</span>`;
+      el.onclick = () => humanClick(i);
+      b.appendChild(el);
+    });
+  }
+  const el = i => $('#board').children[i];
+
+  function renderHud() {
+    const h = $('#hud');
+    if (G.mode === 'solo') {
+      h.innerHTML = `<div class="chip"><small>시도 횟수</small><b id="h-moves">${G.moves}</b></div>
+        <div class="chip"><small>맞춘 짝</small><b id="h-pairs">${G.score[0]}/24</b></div>
+        <div class="chip"><small>시간</small><b id="h-time">${fmt(G.elapsed)}</b></div>
+        <div class="chip"><small>최소 기록</small><b>${cfg.best ? cfg.best.moves : '-'}</b></div>`;
+    } else {
+      const n = names();
+      h.innerHTML = `<div class="chip p1 ${G.turn === 0 ? 'turn' : ''}"><small>${n[0]}</small><b>${G.score[0]}</b></div>
+        <div class="chip"><small>남은 짝</small><b>${24 - G.score[0] - G.score[1]}</b></div>
+        <div class="chip p2 ${G.turn === 1 ? 'turn' : ''}"><small>${n[1]}</small><b>${G.score[1]}</b></div>`;
+    }
+  }
+
+  // ---------- 카드 뒤집기 ----------
+  function humanClick(i) {
+    if (!G || G.over || G.lock) return;
+    if (G.mode === 'ai' && G.turn === 1) return;
+    if (G.mode === 'solo' && !G.timer) {
+      G.start = Date.now();
+      G.timer = setInterval(() => { G.elapsed = Math.floor((Date.now() - G.start) / 1000); const t = $('#h-time'); if (t) t.textContent = fmt(G.elapsed); }, 500);
+    }
+    play(i, token);
+  }
+
+  // 카드 한 장 뒤집고 필요시 판정. 반환: 두 번째 카드였다면 true
+  async function play(i, my) {
+    const c = G.cards[i];
+    if (c.up || c.done || G.lock) return;
+    c.up = true; el(i).classList.add('flipped'); sfx.flip();
+    // AI의 기억 (난이도에 따른 확률로 기억)
+    if (!(i in G.mem) && Math.random() < DIFF[cfg.diff].p) G.mem[i] = c.n;
+
+    if (G.first === null) { G.first = i; return; }
+
+    const a = G.first, b = i; G.first = null; G.lock = true; G.moves++;
+    if (G.mode === 'solo') $('#h-moves').textContent = G.moves;
+    await sleep(500); if (my !== token) return;
+
+    if (G.cards[a].n === G.cards[b].n) {
+      G.cards[a].done = G.cards[b].done = true;
+      delete G.mem[a]; delete G.mem[b];
+      const col = G.turn === 0 ? 'var(--p1)' : 'var(--p2)';
+      [a, b].forEach(k => { const e = el(k); e.classList.add('matched', 'pop'); if (G.mode !== 'solo') e.style.setProperty('--mc', col); });
+      G.score[G.turn]++; sfx.match();
+      const total = G.score[0] + G.score[1];
+      renderHud();
+      if (G.mode === 'solo') $('#h-pairs').textContent = `${G.score[0]}/24`;
+      if (total === 24) return finish(my);
+      G.lock = false;
+      setStatus(G.mode === 'solo' ? '짝 성공!' : `짝 성공! ${names()[G.turn]}가 한 번 더`);
+      if (G.mode === 'ai' && G.turn === 1) aiTurn(my);
+    } else {
+      sfx.miss();
+      setStatus(G.mode === 'solo' ? '아쉬워요, 다시!' : '틀렸어요');
+      await sleep(cfg.delay); if (my !== token) return;
+      [a, b].forEach(k => { G.cards[k].up = false; el(k).classList.remove('flipped'); });
+      if (G.mode !== 'solo') { G.turn ^= 1; setStatus(turnText()); }
+      renderHud();
+      await sleep(350); if (my !== token) return;
+      G.lock = false;
+      if (G.mode === 'ai' && G.turn === 1) aiTurn(my);
+    }
+  }
+
+  // ---------- AI ----------
+  async function aiTurn(my) {
+    await sleep(700); if (my !== token || !G || G.over) return;
+    const free = () => G.cards.map((c, i) => i).filter(i => !G.cards[i].done && !G.cards[i].up);
+    const known = i => i in G.mem;
+    // 첫 번째 카드
+    let first = null;
+    const byNum = {};
+    for (const k in G.mem) { const i = +k; if (G.cards[i].done) continue; (byNum[G.mem[k]] = byNum[G.mem[k]] || []).push(i); }
+    const pair = Object.values(byNum).find(a => a.length >= 2);
+    if (pair) first = pair[0];
+    else {
+      const unk = free().filter(i => !known(i));
+      const pool = unk.length ? unk : free();
+      first = pool[Math.random() * pool.length | 0];
+    }
+    await playAi(first, my);
+    await sleep(750); if (my !== token || !G || G.over) return;
+    // 두 번째 카드
+    const n = G.cards[first].n;
+    let second = null;
+    for (const k in G.mem) { const i = +k; if (i !== first && !G.cards[i].done && !G.cards[i].up && G.mem[k] === n) { second = i; break; } }
+    if (second === null) {
+      const unk = free().filter(i => !known(i));
+      const pool = unk.length ? unk : free();
+      second = pool[Math.random() * pool.length | 0];
+    }
+    play(second, my);
+  }
+  const playAi = (i, my) => play(i, my);
+
+  // ---------- 종료 ----------
+  function finish(my) {
+    G.over = true; clearInterval(G.timer);
+    if (G.mode === 'solo') G.elapsed = Math.floor((Date.now() - G.start) / 1000);
+    sfx.win();
+    let html;
+    if (G.mode === 'solo') {
+      const rec = !cfg.best || G.moves < cfg.best.moves || (G.moves === cfg.best.moves && G.elapsed < cfg.best.time);
+      const prev = cfg.best;
+      if (rec) { cfg.best = { moves: G.moves, time: G.elapsed }; save(); }
+      html = `<h2>${rec ? '🎉 신기록!' : '클리어!'}</h2>
+        <div class="big">${G.moves}회</div>
+        <p>걸린 시간 ${fmt(G.elapsed)} · 이론상 최소 24회</p>
+        <p>${rec ? (prev ? `이전 기록 ${prev.moves}회` : '첫 기록이에요') : `최소 기록 ${cfg.best.moves}회`}</p>`;
+    } else {
+      const [a, b] = G.score, n = names();
+      const title = a === b ? '무승부!' : `🏆 ${a > b ? n[0] : n[1]} 승리!`;
+      html = `<h2>${title}</h2><div class="big">${a} : ${b}</div><p>${n[0]} ${a}쌍 · ${n[1]} ${b}쌍</p>`;
+    }
+    html += `<div class="btns"><button class="btn" id="m-quit">나가기</button><button class="btn primary" id="m-again">다시 하기</button></div>`;
+    setTimeout(() => {
+      if (my !== token) return;
+      $('#box').innerHTML = html; $('#modal').classList.add('show');
+      const mode = G.mode;
+      $('#m-again').onclick = () => startGame(mode);
+      $('#m-quit').onclick = () => show(mode === 'solo' ? 'title' : 'duo');
+      renderHud();
+    }, 700);
+  }
+  function hideModal() { $('#modal').classList.remove('show'); }
+})();
+</script>
+</body>
+</html>
