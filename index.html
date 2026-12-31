@@ -16,13 +16,23 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
 body{display:flex;justify-content:center}
 .screen{display:none;width:100%;max-width:980px;min-height:100dvh;padding:16px;flex-direction:column;align-items:center}
 .screen.active{display:flex}
+.screen{position:relative;z-index:1}
+#scene{position:fixed;inset:0;z-index:0;pointer-events:none}
+#scene svg{width:100%;height:100%;display:block}
+:root{--back:repeating-linear-gradient(45deg,#2c3360 0 6px,#232950 6px 12px);--bb:#3d4580}
+body[data-theme=animal]{--bg:#1f3a1c;--panel:rgba(24,40,20,.86);--panel2:rgba(70,96,46,.92);--text:#fff8e1;--muted:#e8e1b5;--accent:#ffcf5a;--status:#ffe9a0;
+  --back:repeating-linear-gradient(45deg,#4f7d3a 0 6px,#41692f 6px 12px);--bb:#2f5224}
+body[data-theme=animal] h1,body[data-theme=animal] .sub,body[data-theme=animal] .names label,body[data-theme=animal] .status{text-shadow:0 2px 7px rgba(0,0,0,.6)}
+body[data-theme=plant]{--bg:#f3e6cf;--panel:rgba(255,255,255,.92);--panel2:#f0e1c8;--text:#3a2d20;--muted:#6f5d45;--accent:#f59a2e;--status:#a84e00;
+  --back:repeating-linear-gradient(45deg,#8fc58a 0 6px,#7bb676 6px 12px);--bb:#5a9a58}
+body[data-theme=food]{--bg:#eef1f6;--panel:rgba(255,255,255,.95);--panel2:#e6ebf2;--text:#2c3440;--muted:#5d6879;--accent:#ff8a4d;--status:#c9490f;
+  --back:linear-gradient(90deg,rgba(224,88,75,.55) 50%,transparent 50%) 0 0/18px 18px,linear-gradient(rgba(224,88,75,.55) 50%,transparent 50%) 0 0/18px 18px,#fff;--bb:#e0584b}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
 .btn{background:var(--panel2);padding:14px 22px;border-radius:14px;font-weight:700;font-size:1.05rem;
   transition:transform .12s,background .12s;border:2px solid transparent}
-.btn:hover{background:#30365a;transform:translateY(-2px)}
+.btn:hover{filter:brightness(1.1);transform:translateY(-2px)}
 .btn:active{transform:translateY(0)}
 .btn.primary{background:var(--accent);color:#2a1d00}
-.btn.primary:hover{background:#ffc874}
 .btn.small{padding:8px 14px;font-size:.9rem;border-radius:10px}
 
 /* title */
@@ -31,6 +41,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .logo i{font-style:normal;height:64px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:1.5rem;
   background:var(--cbg);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35);animation:bob 2.4s ease-in-out infinite}
 .logo i:nth-child(even){animation-delay:-1.2s}
+.logo i svg{width:92%;height:92%;display:block}
 @keyframes bob{50%{transform:translateY(-6px)}}
 h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
 .sub{color:var(--muted);margin:0 0 18px}
@@ -46,7 +57,7 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
 .names label:last-child input{border-color:color-mix(in srgb,var(--p2) 50%,transparent)}
 .names input:focus{outline:none;border-color:var(--accent)}
 /* game */
-#game{gap:10px}
+#game{max-width:none;height:100dvh;min-height:0;padding:8px 10px;gap:6px;overflow:hidden}
 .top{width:100%;display:flex;align-items:center;gap:10px;justify-content:space-between}
 .hud{display:flex;gap:8px;flex:1;justify-content:center;flex-wrap:wrap}
 .chip{background:var(--panel);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px;border:2px solid transparent;transition:.2s}
@@ -58,30 +69,21 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
 .chip.turn,.pile.turn{border-color:#ffd84d;box-shadow:0 0 0 3px rgba(255,216,77,.25),0 0 18px 4px rgba(255,216,77,.6);
   animation:turnglow 1.4s ease-in-out infinite}
 @keyframes turnglow{50%{box-shadow:0 0 0 4px rgba(255,216,77,.35),0 0 26px 8px rgba(255,216,77,.8)}}
-.flame{position:fixed;z-index:20;pointer-events:none;width:calc(13px*var(--s));height:calc(19px*var(--s));
-  border-radius:50% 50% 50% 50%/65% 65% 35% 35%;
-  background:radial-gradient(ellipse at 50% 75%,#fff 0,var(--f1) 35%,var(--f2) 100%);
-  box-shadow:0 0 10px 3px var(--f2);animation:flame .9s ease-out forwards}
-@keyframes flame{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}
-  60%{opacity:.95}
-  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) - 26px)) scale(1.1,1.5)}}
+.conf{position:fixed;z-index:20;pointer-events:none;will-change:transform}
 .chip.p1 b,.chip.p2 b{color:var(--c)}
-.status{min-height:1.6em;font-weight:700;color:var(--accent);text-align:center}
-.board{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(4px,1.1vmin,10px);
-  width:min(100%,calc((100dvh - 190px)*1.3));perspective:900px}
-@media (max-aspect-ratio:1/1){
-  .board{grid-template-columns:repeat(6,1fr);width:min(100%,calc((100dvh - 330px)*.74))}
-}
-.card{position:relative;aspect-ratio:1/1;background:none;padding:0;transform-style:preserve-3d;
+.status{min-height:1.6em;font-weight:700;color:var(--status,var(--accent));text-align:center}
+.board{display:grid;perspective:900px;justify-self:center;align-self:center}
+.card{position:relative;width:100%;height:100%;background:none;padding:0;transform-style:preserve-3d;
   transition:transform .4s cubic-bezier(.3,.7,.3,1)}
 .card.flipped,.card.matched{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.35)}
-.back{background:
-  repeating-linear-gradient(45deg,#2c3360 0 6px,#232950 6px 12px);border:2px solid #3d4580}
+.back{background:var(--back);border:2px solid var(--bb)}
 .card:not(.flipped):not(.matched):hover .back{border-color:var(--accent)}
 .front{transform:rotateY(180deg);background:var(--cbg);color:#fff;font-weight:800;
-  font-size:clamp(1rem,4.6vmin,2.4rem);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+  font-size:var(--fs,2rem);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.front svg,.fly svg,.mini svg{width:92%;height:92%;display:block}
+.front.art{text-shadow:none}
 .card.gone{visibility:hidden}
 .card.glow .front{animation:glow .7s ease-in-out}
 @keyframes glow{0%,100%{box-shadow:0 3px 0 rgba(0,0,0,.35)}40%{box-shadow:0 0 24px 10px var(--gc,#fff7b0);filter:brightness(1.45)}}
@@ -91,23 +93,19 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
   100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.3) rotate(200deg)}}
 .fly{position:fixed;z-index:19;pointer-events:none;border-radius:10px;display:grid;place-items:center;
   background:var(--cbg);color:#fff;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 6px 14px rgba(0,0,0,.4)}
-.arena{display:grid;grid-template-columns:minmax(72px,110px) minmax(0,1fr) minmax(72px,110px);gap:12px;width:100%;
-  align-items:start;justify-items:center}
-.pile{width:100%;background:var(--panel);border:2px solid var(--c);border-radius:14px;padding:8px 6px;text-align:center;min-height:170px}
+.arena{flex:1;min-height:0;width:100%;display:grid;justify-content:center;align-content:center;gap:10px}
+.pile{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);border:2px solid var(--c);border-radius:14px;padding:6px;text-align:center;overflow:hidden}
 .pile.p1{--c:var(--p1)} .pile.p2{--c:var(--p2)}
-.pile b{display:block;font-size:.9rem;color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pile small{display:block;color:var(--muted);font-size:.75rem}
-.stack{position:relative;height:120px;margin-top:6px}
-.mini{position:absolute;width:34px;height:34px;border-radius:6px;display:grid;place-items:center;font-size:.8rem;font-weight:800;
+.pile b{display:block;font-size:.95rem;color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pile small{display:block;color:var(--muted);font-size:.78rem}
+.stack{position:relative;flex:1;min-height:30px;min-width:0;margin-top:4px}
+.pile.flat{flex-direction:row;align-items:center;gap:8px;padding:4px 8px}
+.pile.flat .lbl{flex:none;max-width:42%;text-align:left}
+.pile.flat .stack{margin-top:0;height:100%}
+.mini{position:absolute;width:var(--ms,34px);height:var(--ms,34px);border-radius:6px;display:grid;place-items:center;font-size:calc(var(--ms,34px)*.45);font-weight:800;
   color:#fff;background:var(--cbg);box-shadow:0 2px 0 rgba(0,0,0,.4);
-  left:calc(50% - 17px + var(--x));top:calc(50% - 17px + var(--y));transform:rotate(var(--r));animation:land .3s}
+  left:calc(50% - var(--ms,34px)/2 + var(--x));top:calc(50% - var(--ms,34px)/2 + var(--y));transform:rotate(var(--r));animation:land .3s}
 @keyframes land{0%{scale:1.4}100%{scale:1}}
-@media (max-aspect-ratio:1/1){
-  .arena{grid-template-columns:1fr 1fr}
-  .arena .board{grid-column:1/-1;grid-row:1}
-  #pile0{grid-row:2;grid-column:1} #pile1{grid-row:2;grid-column:2}
-  .pile{min-height:0} .stack{height:76px}
-}
 .card.hint .front{box-shadow:0 0 0 3px #fff}
 .card.pop{animation:pop .45s}
 @keyframes pop{50%{scale:1.12}}
@@ -123,6 +121,17 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
 .hint-t{color:var(--muted);font-size:.82rem;margin:0}
 #back-bar{width:min(440px,100%);margin-bottom:12px}
 
+/* theme */
+.themes{display:flex;flex-direction:column;gap:10px}
+.tbtn{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--panel2);padding:12px 14px;
+  border-radius:14px;border:2px solid transparent;font-weight:700;font-size:1.05rem}
+.tbtn small{display:block;font-weight:400;color:var(--muted);font-size:.78rem;margin-top:2px}
+.tbtn.on{border-color:var(--accent)}
+.prev{display:flex;gap:6px;flex:none}
+.prev i{display:block;width:56px;height:56px;border-radius:9px;background:var(--cbg);color:#fff;font-style:normal;font-weight:800;
+  font-size:1.5rem;display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.prev i svg{width:94%;height:94%}
+
 /* modal */
 #modal{position:fixed;inset:0;background:rgba(5,6,12,.72);display:none;place-items:center;z-index:9;padding:16px}
 #modal.show{display:grid}
@@ -135,15 +144,17 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
 </style>
 </head>
 <body>
+<div id="scene"></div>
 
 <!-- 타이틀 -->
 <section id="title" class="screen active">
   <div class="logo" id="logo"></div>
-  <h1>숫자 메모리 게임</h1>
-  <p class="sub">48장의 카드, 1부터 24까지의 짝을 찾아라</p>
+  <h1 id="ttl">숫자 메모리 게임</h1>
+  <p class="sub" id="sub">48장의 카드, 1부터 24까지의 짝을 찾아라</p>
   <div class="menu">
     <button class="btn primary" data-go="solo">혼자서 플레이<span class="desc">최소 시도 횟수에 도전</span></button>
     <button class="btn primary" data-go="duo">둘이서 플레이<span class="desc">AI 대전 · 한 기기 번갈아</span></button>
+    <button class="btn" data-go="theme">테마<span class="desc" id="theme-desc"></span></button>
     <button class="btn" data-go="settings">설정</button>
   </div>
   <div class="names">
@@ -188,6 +199,18 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
   <div style="flex:1"></div>
 </section>
 
+<!-- 테마 -->
+<section id="theme" class="screen">
+  <div style="flex:1"></div>
+  <div class="panel">
+    <h2>테마</h2>
+    <div class="themes" id="theme-list"></div>
+    <p class="hint-t">동물·식물·음식 테마는 <b>판마다 그림의 모습이 바뀌어요.</b> 동물은 앉은 모습 → 선 모습 → 누운 모습 순서, 식물은 활짝 → 봉오리(여름 → 가을), 음식은 통째로 → 한 입 베어 문 모습이에요. 화면 배경도 테마에 맞게 바뀝니다.</p>
+    <button class="btn" data-go="title">뒤로</button>
+  </div>
+  <div style="flex:1"></div>
+</section>
+
 <!-- 게임 -->
 <section id="game" class="screen">
   <div class="top">
@@ -196,15 +219,16 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
     <button class="btn small" id="restart">다시</button>
   </div>
   <div class="status" id="status"></div>
-  <div class="arena">
-    <div class="pile p1" id="pile0"><b id="pn0"></b><small id="pc0">0쌍</small><div class="stack" id="stack0"></div></div>
+  <div class="arena" id="arena">
+    <div class="pile p1" id="pile0"><div class="lbl"><b id="pn0"></b><small id="pc0">0쌍</small></div><div class="stack" id="stack0"></div></div>
     <div class="board" id="board"></div>
-    <div class="pile p2" id="pile1"><b id="pn1"></b><small id="pc1">0쌍</small><div class="stack" id="stack1"></div></div>
+    <div class="pile p2" id="pile1"><div class="lbl"><b id="pn1"></b><small id="pc1">0쌍</small></div><div class="stack" id="stack1"></div></div>
   </div>
 </section>
 
 <div id="modal"><div class="box" id="box"></div></div>
 
+<script src="themes.js"></script>
 <script>
 (() => {
   const $ = s => document.querySelector(s);
@@ -212,7 +236,7 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // ---------- 설정 저장 ----------
-  const defaults = { diff: 'normal', delay: 1000, sound: 1, best: null };
+  const defaults = { diff: 'normal', delay: 1000, sound: 1, best: null, theme: 'number', round: 0 };
   let cfg = { ...defaults };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem('memory48') || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem('memory48', JSON.stringify(cfg)); } catch (e) {} };
@@ -244,7 +268,9 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
   // ---------- 화면 전환 ----------
   function show(id) {
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
-    if (id === 'title' || id === 'duo' || id === 'settings') stopGame();
+    if (id === 'title' || id === 'duo' || id === 'settings' || id === 'theme') stopGame();
+    if (id === 'theme') renderThemes();
+    if (id === 'title') $('#theme-desc').textContent = '현재: ' + THEMES[cfg.theme].name;
     if (id === 'settings') renderSettings();
     if (id === 'duo') $('#ai-desc').textContent = `난이도: ${DIFF[cfg.diff].name} (설정에서 변경)`;
   }
@@ -253,8 +279,43 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
     if (t === 'solo') startGame('solo'); else show(t);
   });
 
+  // ---------- 테마 ----------
+  const art = (kind, n, p) => (window.ART && window.ART[kind] ? window.ART[kind](n, p) : String(n));
+  const THEMES = {
+    number: { name: '숫자', desc: '1~24 숫자 카드', title: '숫자 메모리 게임', sub: '48장의 카드, 1부터 24까지의 짝을 찾아라',
+      bg: c => color(c.n), html: n => n, art: false, poses: [0], pn: {}, samples: [[7, 0]], logo: [[1, 0], [7, 0], [24, 0], [12, 0]] },
+    animal: { name: '동물', desc: '사바나와 숲 · 판마다 앉은 모습 → 선 모습 → 누운 모습', title: '동물 메모리 게임', sub: '48장의 카드, 24종 동물의 짝을 찾아라',
+      bg: () => '#fdf3dc', html: (n, p) => art('animal', n, p), art: true, poses: [1, 2, 0], pn: { 1: '앉은 모습', 2: '선 모습', 0: '누운 모습' },
+      samples: [[1, 1], [1, 2], [1, 0]], logo: [[1, 1], [2, 2], [3, 0], [7, 1]] },
+    plant: { name: '식물', desc: '햇살 드는 창가 · 꽃 16종 + 나무 8종, 판마다 활짝 ↔ 봉오리(여름 ↔ 가을)', title: '식물 메모리 게임', sub: '48장의 카드, 꽃 16종과 나무 8종의 짝을 찾아라',
+      bg: () => '#e9f6e3', html: (n, p) => art('plant', n, p), art: true, poses: [0, 1], pn: { 0: '활짝 핀 모습', 1: '봉오리 · 가을 모습' },
+      samples: [[3, 0], [3, 1]], logo: [[1, 0], [2, 0], [17, 0], [4, 0]] },
+    food: { name: '음식', desc: '하얀 주방 · 판마다 접시에 담은 모습 ↔ 한 입 베어 문 모습', title: '음식 메모리 게임', sub: '48장의 카드, 24가지 음식의 짝을 찾아라',
+      bg: () => '#fff6ea', html: (n, p) => art('food', n, p), art: true, poses: [0, 1], pn: { 0: '접시에 담은 모습', 1: '한 입 베어 문 모습' },
+      samples: [[18, 0], [18, 1]], logo: [[1, 0], [4, 0], [18, 0], [14, 0]] },
+  };
+  if (!THEMES[cfg.theme]) cfg.theme = 'number';
+  const frontHTML = c => THEMES[cfg.theme].html(c.n, G ? G.pose : 0);
+  const frontBg = c => THEMES[cfg.theme].bg(c);
+  const poseNote = () => { const t = THEMES[cfg.theme]; return t.poses.length > 1 ? ` · 이번 판: ${t.pn[G.pose]}` : ''; };
+  function applyTheme() {
+    const t = THEMES[cfg.theme];
+    document.body.dataset.theme = cfg.theme;
+    $('#scene').innerHTML = window.ART && window.ART.scene ? window.ART.scene(cfg.theme) : '';
+    $('#ttl').textContent = t.title; $('#sub').textContent = t.sub;
+    $('#theme-desc').textContent = '현재: ' + t.name;
+    $('#logo').innerHTML = t.logo.map(([n, p]) => `<i style="--cbg:${t.bg({ n })}">${t.html(n, p)}</i>`).join('');
+  }
+  function renderThemes() {
+    $('#theme-list').innerHTML = Object.entries(THEMES).map(([k, t]) => {
+      const prev = t.samples.map(([n, p]) => `<i style="--cbg:${t.bg({ n })}">${t.html(n, p)}</i>`).join('');
+      return `<button class="tbtn ${cfg.theme === k ? 'on' : ''}" data-t="${k}"><span>${t.name}<small>${t.desc}</small></span><span class="prev">${prev}</span></button>`;
+    }).join('');
+    $$('#theme-list .tbtn').forEach(b => b.onclick = () => { cfg.theme = b.dataset.t; save(); applyTheme(); renderThemes(); sfx.flip(); });
+  }
+
   // ---------- 타이틀 로고 ----------
-  $('#logo').innerHTML = [1, 7, 24, 12].map((n, i) => `<i style="--cbg:${color(n)}">${n}</i>`).join('');
+  applyTheme();
   // 번호가 이웃한 카드끼리도 확연히 달라 보이도록 색상환을 황금각(137.5°)으로 건너뛰고 명도도 번갈아 바꿈
   function color(n) { return `hsl(${Math.round(n * 137.508) % 360} 68% ${38 + (n % 3) * 7}%)`; }
 
@@ -276,7 +337,7 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
 
   $('#vs-ai').onclick = () => startGame('ai');
   $('#vs-local').onclick = () => startGame('local');
-  $('#quit').onclick = () => show(G && G.mode === 'solo' ? 'title' : (G && G.mode ? 'duo' : 'title'));
+  $('#quit').onclick = () => show('title');
   $('#restart').onclick = () => G && startGame(G.mode);
 
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -290,8 +351,9 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
       start: 0, elapsed: 0, timer: null, over: false,
     };
     const my = token;
-    buildBoard(); renderPiles(); renderHud(); show('game');
-    setStatus(mode === 'solo' ? '카드를 눌러 시작하세요' : turnText());
+    const th = THEMES[cfg.theme]; G.pose = th.poses[cfg.round % th.poses.length]; cfg.round++; save();
+    buildBoard(); renderPiles(); renderHud(); show('game'); fit(); requestAnimationFrame(fit);
+    setStatus((mode === 'solo' ? '카드를 눌러 시작하세요' : turnText()) + poseNote());
     if (mode === 'ai' && G.turn === 1) aiTurn(my);
   }
 
@@ -314,8 +376,8 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
     const b = $('#board'); b.innerHTML = '';
     G.cards.forEach((c, i) => {
       const el = document.createElement('button');
-      el.className = 'card'; el.setAttribute('aria-label', `카드 ${i + 1}`);
-      el.innerHTML = `<span class="face back"></span><span class="face front" style="--cbg:${color(c.n)}">${c.n}</span>`;
+      el.className = 'card'; el.dataset.n = c.n; el.setAttribute('aria-label', `카드 ${i + 1}`);
+      el.innerHTML = `<span class="face back"></span><span class="face front ${THEMES[cfg.theme].art ? 'art' : ''}" style="--cbg:${frontBg(c)}">${frontHTML(c)}</span>`;
       el.onclick = () => humanClick(i);
       b.appendChild(el);
     });
@@ -392,23 +454,65 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
     }
   }
 
+  // ---------- 화면 맞춤: 카드를 최대한 크게, 남는 곳에 1P/2P ----------
+  function fit() {
+    if (!G) return;
+    const ar = $('#arena'), W = ar.clientWidth, H = ar.clientHeight;
+    if (!W || !H) return;
+    const gap = Math.max(4, Math.min(10, W / 110)), AG = 10, MINP = 92, MINH = 72;
+    let best = null;
+    for (const [c, r] of [[12, 4], [8, 6], [6, 8], [4, 12]]) for (const side of [true, false]) {
+      const aw = side ? W - 2 * MINP - 2 * AG : W, ah = side ? H : H - MINH - AG;
+      if (aw <= 0 || ah <= 0) continue;
+      let cw = (aw - (c - 1) * gap) / c, ch = (ah - (r - 1) * gap) / r;
+      cw = Math.min(cw, ch * 1.25); ch = Math.min(ch, cw * 1.35);
+      const area = cw * ch;
+      if (!best || area > best.area) best = { c, r, side, cw, ch, area };
+    }
+    if (!best) return;
+    const { c, r, side, cw, ch } = best;
+    const bw = c * cw + (c - 1) * gap, bh = r * ch + (r - 1) * gap;
+    const b = $('#board'), p0 = $('#pile0'), p1 = $('#pile1');
+    b.style.cssText = `width:${bw}px;height:${bh}px;gap:${gap}px;grid-template-columns:repeat(${c},1fr);grid-template-rows:repeat(${r},1fr)`;
+    ar.style.setProperty('--fs', Math.min(cw, ch) * .46 + 'px');
+    ar.style.setProperty('--ms', Math.max(26, Math.min(cw, ch) * .62) + 'px');
+    if (side) {
+      const pw = (W - bw - 2 * AG) / 2;
+      ar.style.gridTemplateColumns = `${pw}px ${bw}px ${pw}px`; ar.style.gridTemplateRows = `${bh}px`;
+      p0.style.cssText = 'grid-column:1;grid-row:1'; b.style.gridColumn = 2; b.style.gridRow = 1; p1.style.cssText = 'grid-column:3;grid-row:1';
+    } else {
+      const ph = H - bh - AG;
+      ar.style.gridTemplateColumns = `${(W - AG) / 2}px ${(W - AG) / 2}px`; ar.style.gridTemplateRows = `${bh}px ${ph}px`;
+      b.style.gridColumn = '1 / 3'; b.style.gridRow = 1;
+      p0.style.cssText = 'grid-column:1;grid-row:2'; p1.style.cssText = 'grid-column:2;grid-row:2';
+    }
+    [p0, p1].forEach(p => p.classList.toggle('flat', !side));
+    p1.style.visibility = G.mode === 'solo' ? 'hidden' : 'visible';
+  }
+  addEventListener('resize', fit);
+
   // ---------- 짝 성공 효과 ----------
-  // 1P는 빨간 불꽃, 2P는 파란 불꽃 (혼자서 모드는 노란 별)
-  const FIRE = [
-    { f1: '#ffd24a', f2: '#ff2a1a', gc: '#ff5a3c' },
-    { f1: '#bfe6ff', f2: '#1f6bff', gc: '#4aa3ff' },
+  // 짝을 맞추면 축하 폭죽 가루가 터져 올랐다가 흩날리며 내려옴 (1P 따뜻한 색 · 2P 차가운 색 · 혼자서는 알록달록)
+  const CONF = [
+    ['#ff4d4d', '#ff8a3d', '#ffd23d', '#ff6fa5', '#fff1f1'],
+    ['#3d8bff', '#3dd6ff', '#7a5cff', '#5de6a8', '#eaf4ff'],
+    ['#ff4d4d', '#ffd23d', '#3d8bff', '#5de6a8', '#c25cff', '#ff6fa5'],
   ];
   function sparkle(i, pl) {
-    const e = el(i), fire = FIRE[pl];
-    e.style.setProperty('--gc', fire ? fire.gc : '#fff7b0'); e.classList.add('glow');
-    const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    for (let k = 0; k < (fire ? 16 : 10); k++) {
-      const s = document.createElement('span');
-      const ang = Math.random() * 6.283, d = r.width * (0.5 + Math.random() * 0.9);
-      s.style.cssText = `left:${cx}px;top:${cy}px;--dx:${Math.cos(ang) * d}px;--dy:${Math.sin(ang) * d}px;--s:${0.7 + Math.random() * 0.9}`;
-      if (fire) { s.className = 'flame'; s.style.setProperty('--f1', fire.f1); s.style.setProperty('--f2', fire.f2); }
-      else { s.className = 'spark'; s.textContent = '✦'; }
-      document.body.appendChild(s); setTimeout(() => s.remove(), 1000);
+    const e = el(i), pal = CONF[pl === 0 ? 0 : pl === 1 ? 1 : 2], rnd = Math.random;
+    e.style.setProperty('--gc', pal[0]); e.classList.add('glow');
+    const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, u = Math.max(Math.min(r.width, r.height), 44);
+    for (let k = 0; k < 30; k++) {
+      const c = document.createElement('i'); c.className = 'conf';
+      const w = 5 + rnd() * 5, h = 8 + rnd() * 9;
+      c.style.cssText = `left:${cx}px;top:${cy}px;width:${w}px;height:${h}px;background:${pal[k % pal.length]};border-radius:${rnd() < .3 ? '50%' : '2px'}`;
+      document.body.appendChild(c);
+      const dx1 = (rnd() * 2 - 1) * u * 1.1, up = u * (.5 + rnd() * .9), dx2 = dx1 + (rnd() * 2 - 1) * u * .5, fall = u * (1.6 + rnd() * 1.8);
+      c.animate([
+        { transform: 'translate(-50%,-50%) rotate(0deg)', opacity: 1, easing: 'cubic-bezier(.1,.8,.3,1)' },
+        { transform: `translate(calc(-50% + ${dx1}px),calc(-50% - ${up}px)) rotate(${rnd() * 360}deg) rotateX(60deg)`, opacity: 1, offset: .3, easing: 'cubic-bezier(.4,0,.9,.6)' },
+        { transform: `translate(calc(-50% + ${dx2}px),calc(-50% + ${fall}px)) rotate(${300 + rnd() * 700}deg) rotateX(200deg)`, opacity: 0 },
+      ], { duration: 1500 + rnd() * 700, fill: 'forwards' }).finished.then(() => c.remove(), () => c.remove());
     }
   }
   // 맞춘 두 장을 해당 플레이어(왼쪽=1번, 오른쪽=2번) 더미로 날려 보냄
@@ -417,8 +521,8 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
     const tx = pr.left + pr.width / 2, ty = pr.top + pr.height / 2;
     const flights = [a, b].map((i, k) => {
       const e = el(i), r = e.getBoundingClientRect(), n = G.cards[i].n;
-      const f = document.createElement('div'); f.className = 'fly'; f.textContent = n;
-      f.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--cbg:${color(n)};font-size:${r.width * 0.42}px`;
+      const f = document.createElement('div'); f.className = 'fly'; f.innerHTML = frontHTML(G.cards[i]);
+      f.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--cbg:${frontBg(G.cards[i])};font-size:${Math.min(r.width, r.height) * 0.46}px`;
       document.body.appendChild(f); e.classList.add('gone');
       const dx = tx - (r.left + r.width / 2) + (k ? 10 : -10), dy = ty - (r.top + r.height / 2);
       return f.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(.4) rotate(${k ? 12 : -12}deg)` }],
@@ -428,11 +532,13 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
     if (my !== token || !G) return;
     const stack = $('#stack' + pi);
     [a, b].forEach(i => {
-      const n = G.cards[i].n, m = document.createElement('div'); m.className = 'mini'; m.textContent = n;
-      m.style.cssText = `--cbg:${color(n)};--x:${(Math.random() * 40 - 20) | 0}px;--y:${(Math.random() * 40 - 20) | 0}px;--r:${(Math.random() * 50 - 25) | 0}deg`;
+      const n = G.cards[i].n, m = document.createElement('div'); m.className = 'mini'; m.innerHTML = frontHTML(G.cards[i]);
+      const sr = stack.getBoundingClientRect(), ms = parseFloat(getComputedStyle($('#arena')).getPropertyValue('--ms')) || 34;
+      const rx = Math.max(0, sr.width / 2 - ms * .7), ry = Math.max(0, sr.height / 2 - ms * .7);
+      m.style.cssText = `--cbg:${frontBg(G.cards[i])};--x:${((Math.random() * 2 - 1) * rx) | 0}px;--y:${((Math.random() * 2 - 1) * ry) | 0}px;--r:${(Math.random() * 50 - 25) | 0}deg`;
       stack.appendChild(m);
     });
-    while (stack.children.length > 14) stack.firstChild.remove();
+    while (stack.children.length > 40) stack.firstChild.remove();
     G.piles[pi]++; $('#pc' + pi).textContent = `${G.piles[pi]}쌍`;
   }
   function renderPiles() {
@@ -498,7 +604,7 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
       $('#box').innerHTML = html; $('#modal').classList.add('show');
       const mode = G.mode;
       $('#m-again').onclick = () => startGame(mode);
-      $('#m-quit').onclick = () => show(mode === 'solo' ? 'title' : 'duo');
+      $('#m-quit').onclick = () => show('title');
       renderHud();
     }, 700);
   }
