@@ -360,6 +360,17 @@
     return sceneSvg(o);
   }
 
-  const scene = t => ({ animal: sceneAnimal, plant: scenePlant, food: sceneFood }[t] || (() => ''))();
-  window.ART = { animal, plant, food, scene, animalNames: ANIMALS.map(a => a.n), plantNames: PLANTS.map(p => p.n), foodNames: FOODS.map(f => f.n) };
+  const sceneVec = t => ({ animal: sceneAnimal, plant: scenePlant, food: sceneFood }[t] || (() => ''))();
+  // 배경은 Blender로 렌더링한 사실적인 이미지(img/bg/<테마>.jpg). 불러오지 못하면 SVG 배경으로 대체.
+  const scene = t => {
+    if (!['animal', 'plant', 'food'].includes(t)) return '';
+    return `<img src="img/bg/${t}.jpg" alt="" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.outerHTML=window.ART._scene('${t}')">`;
+  };
+  // 카드 그림은 Blender로 렌더링한 3D 이미지(img/<종류>/<종류>_<번호>_<모습>.png). 이미지가 없으면 SVG 그림으로 대체.
+  const IMG = (kind, svgFn, poses) => (n, v) => {
+    const p = poses ? v % poses : (v ? 1 : 0);
+    return `<img src="img/${kind}/${kind}_${((n - 1) % 24) + 1}_${p}.png" alt="" draggable="false" loading="eager" onerror="this.outerHTML=window.ART._svg.${kind}(${n},${v})">`;
+  };
+  const _svg = { animal, plant, food };
+  window.ART = { _svg, _scene: sceneVec, animal: IMG('animal', animal, 3), plant: IMG('plant', plant, 2), food: IMG('food', food, 2), scene, animalNames: ANIMALS.map(a => a.n), plantNames: PLANTS.map(p => p.n), foodNames: FOODS.map(f => f.n) };
 })();

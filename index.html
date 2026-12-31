@@ -41,7 +41,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .logo i{font-style:normal;height:64px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:1.5rem;
   background:var(--cbg);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35);animation:bob 2.4s ease-in-out infinite}
 .logo i:nth-child(even){animation-delay:-1.2s}
-.logo i svg{width:92%;height:92%;display:block}
+.logo i svg,.logo i img{width:92%;height:92%;display:block;object-fit:contain}
 @keyframes bob{50%{transform:translateY(-6px)}}
 h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
 .sub{color:var(--muted);margin:0 0 18px}
@@ -82,7 +82,7 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
 .card:not(.flipped):not(.matched):hover .back{border-color:var(--accent)}
 .front{transform:rotateY(180deg);background:var(--cbg);color:#fff;font-weight:800;
   font-size:var(--fs,2rem);text-shadow:0 2px 0 rgba(0,0,0,.25)}
-.front svg,.fly svg,.mini svg{width:92%;height:92%;display:block}
+.front svg,.fly svg,.mini svg,.front img,.fly img,.mini img{width:94%;height:94%;display:block;object-fit:contain;pointer-events:none;user-select:none}
 .front.art{text-shadow:none}
 .card.gone{visibility:hidden}
 .card.glow .front{animation:glow .7s ease-in-out}
@@ -130,7 +130,7 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
 .prev{display:flex;gap:6px;flex:none}
 .prev i{display:block;width:56px;height:56px;border-radius:9px;background:var(--cbg);color:#fff;font-style:normal;font-weight:800;
   font-size:1.5rem;display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.35)}
-.prev i svg{width:94%;height:94%}
+.prev i svg,.prev i img{width:94%;height:94%;object-fit:contain}
 
 /* modal */
 #modal{position:fixed;inset:0;background:rgba(5,6,12,.72);display:none;place-items:center;z-index:9;padding:16px}
@@ -189,6 +189,11 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
       <div class="seg" id="s-delay">
         <button data-v="1500">느리게</button><button data-v="1000">보통</button><button data-v="600">빠르게</button>
       </div></div>
+    <div class="row"><label>카드 배열 (가로×세로)</label>
+      <div class="seg" id="s-layout">
+        <button data-v="auto">자동</button><button data-v="12x4">12×4</button><button data-v="8x6">8×6</button><button data-v="6x8">6×8</button><button data-v="4x12">4×12</button>
+      </div>
+      <p class="hint-t">자동은 화면에 카드가 가장 크게 들어가는 배열을 골라요.</p></div>
     <div class="row"><label>효과음</label>
       <div class="seg" id="s-sound"><button data-v="1">켜기</button><button data-v="0">끄기</button></div></div>
     <div class="row"><label>혼자서 플레이 기록</label>
@@ -236,7 +241,7 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // ---------- 설정 저장 ----------
-  const defaults = { diff: 'normal', delay: 1000, sound: 1, best: null, theme: 'number', round: 0 };
+  const defaults = { diff: 'normal', delay: 1000, sound: 1, layout: 'auto', best: null, theme: 'number', round: 0 };
   let cfg = { ...defaults };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem('memory48') || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem('memory48', JSON.stringify(cfg)); } catch (e) {} };
@@ -286,13 +291,13 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
       bg: c => color(c.n), html: n => n, art: false, poses: [0], pn: {}, samples: [[7, 0]], logo: [[1, 0], [7, 0], [24, 0], [12, 0]] },
     animal: { name: '동물', desc: '사바나와 숲 · 판마다 앉은 모습 → 선 모습 → 누운 모습', title: '동물 메모리 게임', sub: '48장의 카드, 24종 동물의 짝을 찾아라',
       bg: () => '#fdf3dc', html: (n, p) => art('animal', n, p), art: true, poses: [1, 2, 0], pn: { 1: '앉은 모습', 2: '선 모습', 0: '누운 모습' },
-      samples: [[1, 1], [1, 2], [1, 0]], logo: [[1, 1], [2, 2], [3, 0], [7, 1]] },
+      samples: [[1, 2]], logo: [[1, 1], [2, 2], [3, 0], [7, 1]] },
     plant: { name: '식물', desc: '햇살 드는 창가 · 꽃 16종 + 나무 8종, 판마다 활짝 ↔ 봉오리(여름 ↔ 가을)', title: '식물 메모리 게임', sub: '48장의 카드, 꽃 16종과 나무 8종의 짝을 찾아라',
       bg: () => '#e9f6e3', html: (n, p) => art('plant', n, p), art: true, poses: [0, 1], pn: { 0: '활짝 핀 모습', 1: '봉오리 · 가을 모습' },
-      samples: [[3, 0], [3, 1]], logo: [[1, 0], [2, 0], [17, 0], [4, 0]] },
+      samples: [[3, 0]], logo: [[1, 0], [2, 0], [17, 0], [4, 0]] },
     food: { name: '음식', desc: '하얀 주방 · 판마다 접시에 담은 모습 ↔ 한 입 베어 문 모습', title: '음식 메모리 게임', sub: '48장의 카드, 24가지 음식의 짝을 찾아라',
       bg: () => '#fff6ea', html: (n, p) => art('food', n, p), art: true, poses: [0, 1], pn: { 0: '접시에 담은 모습', 1: '한 입 베어 문 모습' },
-      samples: [[18, 0], [18, 1]], logo: [[1, 0], [4, 0], [18, 0], [14, 0]] },
+      samples: [[18, 0]], logo: [[1, 0], [4, 0], [18, 0], [14, 0]] },
   };
   if (!THEMES[cfg.theme]) cfg.theme = 'number';
   const frontHTML = c => THEMES[cfg.theme].html(c.n, G ? G.pose : 0);
@@ -322,10 +327,10 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
   // ---------- 설정 화면 ----------
   function renderSettings() {
     const mark = (sel, val) => $$(sel + ' button').forEach(b => b.classList.toggle('on', String(b.dataset.v) === String(val)));
-    mark('#s-diff', cfg.diff); mark('#s-delay', cfg.delay); mark('#s-sound', cfg.sound);
+    mark('#s-diff', cfg.diff); mark('#s-delay', cfg.delay); mark('#s-sound', cfg.sound); mark('#s-layout', cfg.layout);
     $('#best-txt').textContent = cfg.best ? `최소 시도 ${cfg.best.moves}회 (${fmt(cfg.best.time)})` : '기록 없음';
   }
-  [['#s-diff', 'diff', v => v], ['#s-delay', 'delay', Number], ['#s-sound', 'sound', Number]].forEach(([sel, key, conv]) =>
+  [['#s-diff', 'diff', v => v], ['#s-delay', 'delay', Number], ['#s-sound', 'sound', Number], ['#s-layout', 'layout', v => v]].forEach(([sel, key, conv]) =>
     $$(sel + ' button').forEach(b => b.onclick = () => { cfg[key] = conv(b.dataset.v); save(); renderSettings(); sfx.flip(); }));
   $('#reset-best').onclick = () => { cfg.best = null; save(); renderSettings(); };
 
@@ -461,7 +466,8 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
     if (!W || !H) return;
     const gap = Math.max(4, Math.min(10, W / 110)), AG = 10, MINP = 92, MINH = 72;
     let best = null;
-    for (const [c, r] of [[12, 4], [8, 6], [6, 8], [4, 12]]) for (const side of [true, false]) {
+    const LAY = cfg.layout && cfg.layout !== 'auto' ? [cfg.layout.split('x').map(Number)] : [[12, 4], [8, 6], [6, 8], [4, 12]];
+    for (const [c, r] of LAY) for (const side of [true, false]) {
       const aw = side ? W - 2 * MINP - 2 * AG : W, ah = side ? H : H - MINH - AG;
       if (aw <= 0 || ah <= 0) continue;
       let cw = (aw - (c - 1) * gap) / c, ch = (ah - (r - 1) * gap) / r;
