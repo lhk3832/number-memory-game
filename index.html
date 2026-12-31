@@ -53,7 +53,18 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
 .chip small{display:block;color:var(--muted);font-size:.72rem}
 .chip b{font-size:1.25rem;font-variant-numeric:tabular-nums}
 .chip.p1{--c:var(--p1)} .chip.p2{--c:var(--p2)}
-.chip.turn{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+.chip em{display:block;font-style:normal;font-weight:800;font-size:1.05rem;color:var(--c);line-height:1.1}
+.hud.duo{justify-content:space-between;max-width:560px}
+.chip.turn,.pile.turn{border-color:#ffd84d;box-shadow:0 0 0 3px rgba(255,216,77,.25),0 0 18px 4px rgba(255,216,77,.6);
+  animation:turnglow 1.4s ease-in-out infinite}
+@keyframes turnglow{50%{box-shadow:0 0 0 4px rgba(255,216,77,.35),0 0 26px 8px rgba(255,216,77,.8)}}
+.flame{position:fixed;z-index:20;pointer-events:none;width:calc(13px*var(--s));height:calc(19px*var(--s));
+  border-radius:50% 50% 50% 50%/65% 65% 35% 35%;
+  background:radial-gradient(ellipse at 50% 75%,#fff 0,var(--f1) 35%,var(--f2) 100%);
+  box-shadow:0 0 10px 3px var(--f2);animation:flame .9s ease-out forwards}
+@keyframes flame{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}
+  60%{opacity:.95}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) - 26px)) scale(1.1,1.5)}}
 .chip.p1 b,.chip.p2 b{color:var(--c)}
 .status{min-height:1.6em;font-weight:700;color:var(--accent);text-align:center}
 .board{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(4px,1.1vmin,10px);
@@ -73,7 +84,7 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
   font-size:clamp(1rem,4.6vmin,2.4rem);text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .card.gone{visibility:hidden}
 .card.glow .front{animation:glow .7s ease-in-out}
-@keyframes glow{0%,100%{box-shadow:0 3px 0 rgba(0,0,0,.35)}40%{box-shadow:0 0 24px 10px #fff7b0;filter:brightness(1.45)}}
+@keyframes glow{0%,100%{box-shadow:0 3px 0 rgba(0,0,0,.35)}40%{box-shadow:0 0 24px 10px var(--gc,#fff7b0);filter:brightness(1.45)}}
 .spark{position:fixed;z-index:20;pointer-events:none;color:#fff3a0;text-shadow:0 0 8px #ffd54d;
   font-size:calc(16px*var(--s));animation:spark .85s ease-out forwards}
 @keyframes spark{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}
@@ -320,10 +331,12 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
         <div class="chip"><small>최소 기록</small><b>${cfg.best ? cfg.best.moves : '-'}</b></div>`;
     } else {
       const n = names();
-      h.innerHTML = `<div class="chip p1 ${G.turn === 0 ? 'turn' : ''}"><small>${n[0]}</small><b>${G.score[0]}</b></div>
+      h.innerHTML = `<div class="chip p1 ${G.turn === 0 ? 'turn' : ''}"><em>1P</em><small>${n[0]}</small><b>${G.score[0]}</b></div>
         <div class="chip"><small>남은 짝</small><b>${24 - G.score[0] - G.score[1]}</b></div>
-        <div class="chip p2 ${G.turn === 1 ? 'turn' : ''}"><small>${n[1]}</small><b>${G.score[1]}</b></div>`;
+        <div class="chip p2 ${G.turn === 1 ? 'turn' : ''}"><em>2P</em><small>${n[1]}</small><b>${G.score[1]}</b></div>`;
     }
+    h.classList.toggle('duo', G.mode !== 'solo');
+    [0, 1].forEach(k => $('#pile' + k).classList.toggle('turn', G.mode !== 'solo' && G.turn === k));
   }
 
   // ---------- 카드 뒤집기 ----------
@@ -359,7 +372,7 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
       const total = G.score[0] + G.score[1];
       renderHud();
       if (G.mode === 'solo') $('#h-pairs').textContent = `${G.score[0]}/24`;
-      sparkle(a); sparkle(b);
+      const pl = G.mode === 'solo' ? -1 : G.turn; sparkle(a, pl); sparkle(b, pl);
       await sleep(750); if (my !== token) return;
       await collect(a, b, G.mode === 'solo' ? 0 : G.turn, my); if (my !== token) return;
       if (total === 24) return finish(my);
@@ -380,14 +393,22 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
   }
 
   // ---------- 짝 성공 효과 ----------
-  function sparkle(i) {
-    const e = el(i); e.classList.add('glow');
+  // 1P는 빨간 불꽃, 2P는 파란 불꽃 (혼자서 모드는 노란 별)
+  const FIRE = [
+    { f1: '#ffd24a', f2: '#ff2a1a', gc: '#ff5a3c' },
+    { f1: '#bfe6ff', f2: '#1f6bff', gc: '#4aa3ff' },
+  ];
+  function sparkle(i, pl) {
+    const e = el(i), fire = FIRE[pl];
+    e.style.setProperty('--gc', fire ? fire.gc : '#fff7b0'); e.classList.add('glow');
     const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    for (let k = 0; k < 10; k++) {
-      const s = document.createElement('span'); s.className = 'spark'; s.textContent = '✦';
-      const ang = Math.random() * 6.283, d = r.width * (0.6 + Math.random() * 0.9);
-      s.style.cssText = `left:${cx}px;top:${cy}px;--dx:${Math.cos(ang) * d}px;--dy:${Math.sin(ang) * d}px;--s:${0.6 + Math.random()}`;
-      document.body.appendChild(s); setTimeout(() => s.remove(), 900);
+    for (let k = 0; k < (fire ? 16 : 10); k++) {
+      const s = document.createElement('span');
+      const ang = Math.random() * 6.283, d = r.width * (0.5 + Math.random() * 0.9);
+      s.style.cssText = `left:${cx}px;top:${cy}px;--dx:${Math.cos(ang) * d}px;--dy:${Math.sin(ang) * d}px;--s:${0.7 + Math.random() * 0.9}`;
+      if (fire) { s.className = 'flame'; s.style.setProperty('--f1', fire.f1); s.style.setProperty('--f2', fire.f2); }
+      else { s.className = 'spark'; s.textContent = '✦'; }
+      document.body.appendChild(s); setTimeout(() => s.remove(), 1000);
     }
   }
   // 맞춘 두 장을 해당 플레이어(왼쪽=1번, 오른쪽=2번) 더미로 날려 보냄
@@ -417,7 +438,7 @@ h1{margin:0 0 6px;font-size:2.2rem;letter-spacing:-.02em}
   function renderPiles() {
     G.piles = [0, 0];
     const n = G.mode === 'solo' ? ['모은 카드', ''] : names();
-    [0, 1].forEach(k => { $('#stack' + k).innerHTML = ''; $('#pn' + k).innerHTML = n[k]; $('#pc' + k).textContent = '0쌍'; });
+    [0, 1].forEach(k => { $('#stack' + k).innerHTML = ''; $('#pn' + k).innerHTML = G.mode === 'solo' ? n[k] : `${k + 1}P · ${n[k]}`; $('#pc' + k).textContent = '0쌍'; });
     $('#pile1').style.visibility = G.mode === 'solo' ? 'hidden' : 'visible';
   }
 
